@@ -30,14 +30,9 @@ of the shops directly.
    the container `images` itself (anonymous read access per blob, no listing).
 2. **Application setting** of every Static Web App: `IMAGES_STORAGE_CONNECTION_STRING`, the
    connection string from *Security + networking → Access keys*.
-3. **Existing items** (once per site, from your own computer or Cloud Shell; an item also gets its
-   copy when you save it again):
 
-   ```sh
-   npm --prefix api ci
-   export CosmosDbConnectionString='...' IMAGES_STORAGE_CONNECTION_STRING='...'
-   node scripts/cache-images.mjs lijst
-   ```
+New items get their copy right away. Existing items keep showing the image of the shop until they
+are saved again.
 
 The costs are a few cents at most for lists of this size. Set a budget alert on the resource group,
 because Azure has no hard spending limit here. Copies of deleted items are not removed.
