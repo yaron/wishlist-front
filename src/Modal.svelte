@@ -81,6 +81,8 @@
 		bottom: auto;
 		height: var(--visible-height, 100%);
 		min-height: 0;
+		/* Browsers limit the height of a modal dialog unless told otherwise. */
+		max-height: none;
 	}
 
 	article {
