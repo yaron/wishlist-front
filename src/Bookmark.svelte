@@ -40,6 +40,8 @@
 	}
 
 	ol li {
+		/* Pico makes list items inline-block, which hides the numbers. */
+		display: list-item;
 		list-style: decimal;
 	}
 </style>
