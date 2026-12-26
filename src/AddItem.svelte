@@ -2,6 +2,8 @@
     import Modal from './Modal.svelte';
     import { post, ApiError } from './api.js';
     import { item_store, texts } from './stores.js';
+    import { sharedItem, forgetSharedItem } from './shared.js';
+    import { onMount } from 'svelte';
 
     // Without an item this is the "add" button; with one, the edit and delete buttons.
     let { item = null } = $props();
@@ -56,6 +58,18 @@
         showEdit = true;
     }
 
+    // The "add" button opens by itself for an item that the bookmark sent along.
+    onMount(() => {
+        if (item || !sharedItem) return;
+        openEdit();
+        Object.assign(draft, sharedItem, { claimable: true });
+    });
+
+    function closeEdit() {
+        showEdit = false;
+        if (!item) forgetSharedItem();
+    }
+
     function openDelete() {
         error = '';
         showDelete = true;
@@ -85,7 +99,7 @@
         }
         try {
             await post(item ? `/itemEdit/${item.id}` : '/itemAdd', body);
-            showEdit = false;
+            closeEdit();
         } catch (err) {
             error = describe(err);
         } finally {
@@ -110,7 +124,7 @@
 </script>
 
 {#if showEdit}
-    <Modal title={item ? texts.edit : texts.add} onclose={() => showEdit = false}>
+    <Modal title={item ? texts.edit : texts.add} onclose={closeEdit}>
         <form id={formId} class="edit-grid" onsubmit={save}>
             <div>
                 <label>
@@ -165,7 +179,7 @@
             <p class="error" role="alert">{error}</p>
         {/if}
         {#snippet footer()}
-            <button type="button" class="secondary outline" onclick={() => showEdit = false}>{texts.cancel}</button>
+            <button type="button" class="secondary outline" onclick={closeEdit}>{texts.cancel}</button>
             <button type="submit" form={formId} disabled={busy} aria-busy={busy}>
                 {item ? texts.save : texts.add}
             </button>
