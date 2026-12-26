@@ -4,6 +4,8 @@
 	import Login from './Login.svelte';
 	import Claim from './Claim.svelte';
 	import UnClaim from './UnClaim.svelte';
+	import Bookmark from './Bookmark.svelte';
+	import { sharedItem } from './shared.js';
 	import { item_store, is_admin, texts } from './stores.js';
 	import { getClaimKey } from './claimKeys.js';
 
@@ -23,12 +25,16 @@
 	<h1>{config.title}</h1>
 	{#if $is_admin}
 		<nav>
+			<Bookmark />
 			<AddItem />
 		</nav>
 	{/if}
 </header>
 
 <main class="container">
+	{#if sharedItem && !$is_admin}
+		<p role="status">{texts.loginToAdd} <a href="/.auth/login/aad">{texts.login}</a></p>
+	{/if}
 	{#if $item_store.error}
 		<p class="error" role="alert">{texts.loadError}</p>
 	{/if}

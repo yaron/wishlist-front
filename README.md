@@ -33,4 +33,7 @@ The API needs `CosmosDbConnectionString` (and the `WISH_MAIL*` settings for mail
   This is checked by the route rules and again inside the functions.
 - The API keeps its own copy of item images in Blob Storage (see DEPLOYMENT.md). "Find image" in the
   form looks for pictures on the page of the link; some shops block this.
+- The "Bladwijzer" button (for administrators) gives a bookmarklet that reads the product on a shop's
+  page and opens one of the sites in `instances.json` with the add form filled in. After adding a
+  site, copy the bookmark again.
 - Prices are stored in cents and entered in euros.

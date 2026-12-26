@@ -23,6 +23,8 @@ const config = {
     api: '/api',
     theme: instance.theme,
     title: instance.title,
+    // For the "add to wishlist" bookmark, which lets you choose one of the lists.
+    sites: instances.map(({ title, domain }) => ({ title, domain })),
 };
 writeFileSync(join(root, 'public/config.js'), `var config = ${JSON.stringify(config, null, 4)};\n`);
 
