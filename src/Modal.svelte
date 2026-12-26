@@ -10,10 +10,41 @@
 	// and gives focus back to the previous element when it closes.
 	onMount(() => {
 		dialog.showModal();
+		const stopFitting = fitVisibleArea();
 		return () => {
+			stopFitting();
 			if (dialog.open) dialog.close();
 		};
 	});
+
+	// A phone keyboard lies on top of the page without making it smaller, so the lower
+	// fields would be out of reach. Keep the dialog within the part that can be seen:
+	// it then scrolls while the keyboard stays open.
+	function fitVisibleArea() {
+		const viewport = window.visualViewport;
+		if (!viewport) return () => {};
+		function fit() {
+			// Zooming in also shrinks the visible part; leave the dialog as it is then.
+			if (viewport.scale > 1.01) return;
+			dialog.style.setProperty('--visible-top', `${viewport.offsetTop}px`);
+			dialog.style.setProperty('--visible-height', `${viewport.height}px`);
+		}
+		function resize() {
+			fit();
+			// The keyboard may have just covered the field that is being filled in.
+			const field = document.activeElement;
+			if (dialog.contains(field) && field.matches('input, textarea')) {
+				field.scrollIntoView({ block: 'nearest' });
+			}
+		}
+		fit();
+		viewport.addEventListener('resize', resize);
+		viewport.addEventListener('scroll', fit);
+		return () => {
+			viewport.removeEventListener('resize', resize);
+			viewport.removeEventListener('scroll', fit);
+		};
+	}
 
 	// Escape: let the parent decide, so it can reset its own state.
 	function handleCancel(e) {
@@ -44,8 +75,17 @@
 </dialog>
 
 <style>
+	/* The variables are set by fitVisibleArea; without them the dialog fills the screen. */
+	dialog {
+		top: var(--visible-top, 0);
+		bottom: auto;
+		height: var(--visible-height, 100%);
+		min-height: 0;
+	}
+
 	article {
 		width: min(36rem, 100%);
+		max-height: calc(var(--visible-height, 100vh) - var(--pico-spacing) * 2);
 	}
 
 	header h2 {
