@@ -5,7 +5,7 @@
 
 	let show = $state(false);
 	let copied = $state(false);
-	const code = bookmarkletUrl(config.sites || [], texts.whichList);
+	const code = bookmarkletUrl(config.sites || [], texts.whichList, texts.cancel);
 
 	async function copy() {
 		try {
