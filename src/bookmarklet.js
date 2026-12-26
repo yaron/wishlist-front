@@ -4,7 +4,7 @@
 
 // This function is turned into text and runs on the shop's page, so it cannot use anything
 // from outside its own body.
-function addToWishlist(sites, question) {
+function addToWishlist(sites, question, cancel) {
 	const meta = (...names) => {
 		for (const name of names) {
 			const tag = document.querySelector(`meta[property="${name}"], meta[name="${name}"], meta[itemprop="${name}"]`);
@@ -49,13 +49,34 @@ function addToWishlist(sites, question) {
 		price: Number(String(offer.price || offer.lowPrice || meta('product:price:amount', 'og:price:amount', 'price')).replace(',', '.')) || 0,
 	};
 
-	const choice = prompt(`${question}\n${sites.map((site, i) => `${i + 1}. ${site.title}`).join('\n')}`);
-	const site = sites[Number(choice) - 1];
-	if (site) location.href = `https://${site.domain}/#add=${encodeURIComponent(JSON.stringify(item))}`;
+	// A menu of real links on the page: the tap on a link opens the list in every browser.
+	// Sending the browser there from code after a prompt() did nothing in Firefox on Android.
+	// The styles are set as properties, which the security rules of a shop allow.
+	const add = (parent, tag, text, style) => {
+		const element = document.createElement(tag);
+		element.textContent = text;
+		element.style.cssText = `all:initial;display:block;box-sizing:border-box;font:18px sans-serif;color:#111;${style}`;
+		return parent.appendChild(element);
+	};
+	const id = 'wishlist-menu';
+	const old = document.getElementById(id);
+	if (old) old.remove();
+	const overlay = add(document.documentElement, 'div', '', 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483647;overflow:auto;padding:16px;background:rgba(0,0,0,0.6)');
+	overlay.id = id;
+	const menu = add(overlay, 'div', '', 'max-width:420px;margin:0 auto;padding:16px;border-radius:12px;background:#fff');
+	add(menu, 'div', question, 'margin-bottom:12px;font-weight:bold');
+	const button = 'width:100%;margin-top:8px;padding:14px;border:2px solid #1d4ed8;border-radius:8px;text-align:center;cursor:pointer;';
+	for (const site of sites) {
+		const link = add(menu, 'a', site.title, `${button}color:#1d4ed8`);
+		link.href = `https://${site.domain}/#add=${encodeURIComponent(JSON.stringify(item))}`;
+		// The shop's own scripts must not take over the tap.
+		link.addEventListener('click', (event) => event.stopPropagation());
+	}
+	add(menu, 'button', cancel, `${button}border-color:#999`).addEventListener('click', () => overlay.remove());
 }
 
-export function bookmarkletUrl(sites, question) {
-	const code = `(${addToWishlist})(${JSON.stringify(sites)},${JSON.stringify(question)})`;
+export function bookmarkletUrl(sites, question, cancel) {
+	const code = `(${addToWishlist})(${JSON.stringify(sites)},${JSON.stringify(question)},${JSON.stringify(cancel)})`;
 	// Encoded as a whole, because a "#" or "%" would otherwise cut off or change the code.
 	return `javascript:${encodeURIComponent(code)}`;
 }
