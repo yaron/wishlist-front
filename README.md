@@ -31,4 +31,6 @@ The API needs `CosmosDbConnectionString` (and the `WISH_MAIL*` settings for mail
   one mail per item per hour is sent.
 - Adding, editing and deleting items is for users with the `administrator` role of the Static Web App.
   This is checked by the route rules and again inside the functions.
+- The API keeps its own copy of item images in Blob Storage (see DEPLOYMENT.md). "Find image" in the
+  form looks for pictures on the page of the link; some shops block this.
 - Prices are stored in cents and entered in euros.

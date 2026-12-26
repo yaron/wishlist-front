@@ -5,18 +5,18 @@
 	let { item, highlight = false, children } = $props();
 
 	let showImage = $state(false);
-	// Images are hotlinked from shops, so they can disappear; fall back to the placeholder.
-	let brokenImage = $state(null);
-	let hasImage = $derived(Boolean(item.image) && brokenImage !== item.image);
+	// Show the own copy, else the image of the shop, else the placeholder.
+	let broken = $state([]);
+	let image = $derived([item.cachedImage, item.image].find((src) => src && !broken.includes(src)));
 
 	const priceFormat = new Intl.NumberFormat(config.language, { style: 'currency', currency: 'EUR' });
 </script>
 
 <article class="item" class:claimed={item.claimed} class:highlight id="item-{item.id}">
 	<div class="item-image">
-		{#if hasImage}
+		{#if image}
 			<button class="image-button" onclick={() => showImage = true} aria-label="{texts.enlarge}: {item.name}">
-				<img src={item.image} alt="" loading="lazy" onerror={() => brokenImage = item.image} />
+				<img src={image} alt="" loading="lazy" onerror={() => broken.push(image)} />
 			</button>
 		{:else}
 			<svg class="placeholder" viewBox="0 0 24 24" aria-hidden="true">
@@ -45,6 +45,6 @@
 
 {#if showImage}
 	<Modal title={item.name} onclose={() => showImage = false}>
-		<img class="big" src={item.image} alt={item.name} />
+		<img class="big" src={image} alt={item.name} />
 	</Modal>
 {/if}

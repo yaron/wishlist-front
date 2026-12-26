@@ -13,6 +13,33 @@
     let error = $state('');
     // The form edits a copy, so the card behind it only changes once it is saved.
     let draft = $state({});
+    // Pictures found on the page of the link; null as long as nothing was searched.
+    let found = $state(null);
+    let searching = $state(false);
+    let searchError = $state('');
+    // Counts the searches, so a late answer does not end up in another form.
+    let search = 0;
+
+    function resetSearch() {
+        search++;
+        found = null;
+        searching = false;
+        searchError = '';
+    }
+
+    async function findImages() {
+        resetSearch();
+        const current = search;
+        searching = true;
+        try {
+            const { images } = await post('/imageFind', { url: draft.url });
+            if (current === search) found = images;
+        } catch (err) {
+            if (current === search) searchError = texts.findImageError;
+        } finally {
+            if (current === search) searching = false;
+        }
+    }
 
     function openEdit() {
         draft = {
@@ -25,6 +52,7 @@
             claimed: item?.claimed ?? false,
         };
         error = '';
+        resetSearch();
         showEdit = true;
     }
 
@@ -96,8 +124,24 @@
                 </label>
                 <label>
                     {texts.url}
-                    <input name="url" type="url" bind:value={draft.url}>
+                    <input name="url" type="url" bind:value={draft.url} oninput={resetSearch}>
                 </label>
+                <button type="button" class="outline find" disabled={!draft.url || searching} aria-busy={searching} onclick={findImages}>
+                    {texts.findImage}
+                </button>
+                {#if searchError || found?.length === 0}
+                    <p class="error" role="alert">{searchError || texts.noImages}</p>
+                {:else if found}
+                    <div class="found">
+                        {#each found as src, i (src)}
+                            <button type="button" class="choice" aria-pressed={draft.image === src}
+                                    aria-label="{texts.chooseImage} {i + 1}" onclick={() => draft.image = src}>
+                                <!-- Pictures that do not load are not worth choosing. -->
+                                <img {src} alt="" onerror={(e) => e.currentTarget.parentElement.hidden = true} />
+                            </button>
+                        {/each}
+                    </div>
+                {/if}
                 <label>
                     {texts.image}
                     <input name="image" type="url" bind:value={draft.image}>
@@ -165,6 +209,38 @@
         .edit-grid:has(.preview) {
             grid-template-columns: 3fr 2fr;
         }
+    }
+    .find {
+        width: auto;
+    }
+    .found {
+        margin-top: var(--pico-spacing);
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+        gap: 0.5rem;
+        margin-bottom: var(--pico-spacing);
+    }
+    .choice {
+        aspect-ratio: 1;
+        margin: 0;
+        padding: 0.25rem;
+        background: var(--wl-image-bg);
+        border: 2px solid var(--wl-accent-soft);
+    }
+    .choice:is(:hover, :focus) {
+        background: var(--wl-image-bg);
+    }
+    .choice[aria-pressed="true"] {
+        border-color: var(--wl-accent);
+        box-shadow: 0 0 0 2px var(--wl-accent);
+    }
+    .choice[hidden] {
+        display: none;
+    }
+    .choice img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
     }
     .preview {
         width: 100%;

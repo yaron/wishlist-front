@@ -18,6 +18,7 @@ function publicItem(item) {
         claimed: item.claimed === true,
         url: item.url || '',
         image: item.image || '',
+        cachedImage: item.cachedImage || '',
     };
 }
 

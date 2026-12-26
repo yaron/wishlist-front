@@ -6,6 +6,11 @@ const mailer = require('../shared/mail');
 const { validateItem } = require('../shared/item');
 const { hashClaimKey, claimKeyMatches, newClaimKey } = require('../shared/claimKey');
 const { isAdmin } = require('../shared/auth');
+const images = require('../shared/images');
+const { imageType } = images;
+const fetcher = require('../shared/fetch');
+const { isPublicAddress } = fetcher;
+const { findImages } = require('../shared/findImages');
 
 const claim = require('../claim');
 const unclaim = require('../unclaim');
@@ -177,5 +182,51 @@ test('list hides server-only fields and puts claimed items last', async () => {
     ] });
     await list(ctx);
     assert.deepEqual(ctx.res.body.map((i) => i.name), ['Apple', 'banana', 'Zebra']);
-    assert.deepEqual(Object.keys(ctx.res.body[0]), ['id', 'name', 'price', 'claimable', 'claimed', 'url', 'image']);
+    assert.deepEqual(Object.keys(ctx.res.body[0]), ['id', 'name', 'price', 'claimable', 'claimed', 'url', 'image', 'cachedImage']);
+});
+
+test('only public addresses are downloaded from', async () => {
+    for (const address of ['127.0.0.1', '10.1.2.3', '169.254.169.254', '168.63.129.16', '192.168.1.1', '::1', 'fd00::1', '::ffff:127.0.0.1']) {
+        assert.equal(isPublicAddress(address), false, address);
+    }
+    assert.equal(isPublicAddress('93.184.215.14'), true);
+    assert.equal(isPublicAddress('2606:4700::1111'), true);
+    for (const url of ['http://127.0.0.1/', 'http://[::1]/', 'http://localhost/', 'file:///etc/passwd']) {
+        await assert.rejects(fetcher.download(url, { maxBytes: 100 }), url);
+    }
+});
+
+test('images are recognised by their content', () => {
+    assert.equal(imageType(Buffer.from('ffd8ffe000104a4649460001', 'hex')), 'image/jpeg');
+    assert.equal(imageType(Buffer.from('RIFF0000WEBPVP8 ')), 'image/webp');
+    assert.equal(imageType(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>')), null);
+});
+
+test('findImages puts the product pictures first and resolves relative addresses', () => {
+    const html = `
+        <img src="/logo.svg"><img src="thumb.jpg">
+        <!-- <img src="hidden.jpg"> -->
+        <meta property="og:image" content="https://cdn.example.com/a.jpg?w=1&amp;h=2">
+        <script type="application/ld+json">{"@graph":[{"image":["/ld.jpg"]}]}</script>
+        <img src="data:image/gif;base64,x" data-src="//cdn.example.com/lazy.png">`;
+    assert.deepEqual(findImages(html, 'https://shop.example.com/p/1'), [
+        'https://shop.example.com/ld.jpg',
+        'https://cdn.example.com/a.jpg?w=1&h=2',
+        'https://shop.example.com/p/thumb.jpg',
+        'https://cdn.example.com/lazy.png',
+    ]);
+});
+
+test('saving an item stores the copy of its image and drops an outdated one', async () => {
+    images.cacheImage = async (url) => url === 'https://example.com/ok.jpg' ? 'https://store/ok' : '';
+
+    const add = context();
+    await itemAdd(add, { headers: admin, body: { name: 'Book', image: 'https://example.com/ok.jpg', cachedImage: 'https://evil' } });
+    assert.equal(JSON.parse(add.bindings.addItem).cachedImage, 'https://store/ok');
+
+    const old = () => ({ id: '1', name: 'Book', image: 'https://example.com/ok.jpg', cachedImage: 'https://store/ok' });
+    await itemEdit(context(), { headers: admin, body: { name: 'Book', image: 'https://example.com/ok.jpg' } }, old());
+    assert.equal(saved[0].cachedImage, 'https://store/ok');
+    await itemEdit(context(), { headers: admin, body: { name: 'Book', image: 'https://example.com/blocked.jpg' } }, old());
+    assert.equal(saved[1].cachedImage, undefined);
 });

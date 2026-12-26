@@ -19,6 +19,24 @@ and its name.
 
 To build one site locally: `node scripts/configure-instance.mjs <name> && npm run build`.
 
+## Images
+
+The API keeps a copy of every item image in Azure Blob Storage, so a picture stays when the shop
+removes it. All sites share one storage account. Without the setting below the sites show the images
+of the shops directly.
+
+1. **Storage account**: create one with performance **Standard**, redundancy **LRS** and access tier
+   **Hot**. Under *Settings → Configuration*, enable **Allow Blob anonymous access**. The API creates
+   the container `images` itself (anonymous read access per blob, no listing).
+2. **Application setting** of every Static Web App: `IMAGES_STORAGE_CONNECTION_STRING`, the
+   connection string from *Security + networking → Access keys*.
+
+New items get their copy right away. Existing items keep showing the image of the shop until they
+are saved again.
+
+The costs are a few cents at most for lists of this size. Set a budget alert on the resource group,
+because Azure has no hard spending limit here. Copies of deleted items are not removed.
+
 ## Adding a site
 
 1. **instances.json**: add an entry (or check the existing one).
